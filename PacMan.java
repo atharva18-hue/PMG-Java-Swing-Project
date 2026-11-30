@@ -267,8 +267,10 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
             for (int c = 0; c < colCount; c++) {
                 String row = tileMap[r];
                 char tileMapChar = row.charAt(c);
+
                 int x = c * tilesSize;
                 int y = r * tilesSize;
+
                 if (tileMapChar == 'X') {
                     Block wall = new Block(wallImage, x, y, tilesSize, tilesSize);
                     walls.add(wall);
@@ -278,39 +280,138 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                 } else if (tileMapChar == 'o') {
                     Block ghost = new Block(orangeGhostImage, x, y, tilesSize, tilesSize);
                     ghosts.add(ghost);
-                } else if (tileMapChar == 'p') {
-                    Block ghost = new Block(pinkGhostImage, x, y, tilesSize, tilesSize);
-                    ghosts.add(ghost);
                 } else if (tileMapChar == 'r') {
                     Block ghost = new Block(redGhostImage, x, y, tilesSize, tilesSize);
+                    ghosts.add(ghost);
+                } else if (tileMapChar == 'p') {
+                    Block ghost = new Block(pinkGhostImage, x, y, tilesSize, tilesSize);
                     ghosts.add(ghost);
                 } else if (tileMapChar == 'P') {
                     pacman = new Block(pacmanRightImage, x, y, tilesSize, tilesSize);
                 } else if (tileMapChar == ' ') {
-                    if (r > 0 && r < rowCount - 1 && c > 0 && c < colCount - 1) {
-                        Block food = new Block(null, x + 14, y + 14, 4, 4);
-                        foods.add(food);
-                    }
-                } else if (tileMapChar == 'O') {
-                    Block powerUp = new Block(null, x + 10, y + 10, 12, 12);
-                    powerUps.add(powerUp);
+                    Block food = new Block(null, x + 14, y + 14, 4, 4);
+                    foods.add(food);
                 }
+            }
+        }
+
+        // Add power-ups at corners
+        powerUps.add(new Block(null, tilesSize + 14, tilesSize + 14, 8, 8));
+        powerUps.add(new Block(null, (colCount - 2) * tilesSize + 14, tilesSize + 14, 8, 8));
+        powerUps.add(new Block(null, tilesSize + 14, (rowCount - 2) * tilesSize + 14, 8, 8));
+        powerUps.add(new Block(null, (colCount - 2) * tilesSize + 14, (rowCount - 2) * tilesSize + 14, 8, 8));
+    }
+
+    public void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        draw(g);
+    }
+
+    public void draw(Graphics g) {
+        // Draw pacman
+        g.drawImage(pacman.image, pacman.x, pacman.y, pacman.width, pacman.height, null);
+
+        // Draw ghosts
+        for (Block ghost : ghosts) {
+            g.drawImage(ghost.image, ghost.x, ghost.y, ghost.width, ghost.height, null);
+        }
+
+        // Draw walls
+        for (Block wall : walls) {
+            g.drawImage(wall.image, wall.x, wall.y, wall.width, wall.height, null);
+        }
+
+        // Draw food
+        g.setColor(Color.WHITE);
+        for (Block food : foods) {
+            g.fillRect(food.x, food.y, food.width, food.height);
+        }
+
+        // Draw power-ups (larger, pulsing dots)
+        g.setColor(new Color(255, 184, 255));
+        for (Block powerUp : powerUps) {
+            int size = powerUp.width + (animationCounter % 10 < 5 ? 2 : 0);
+            g.fillOval(powerUp.x - 1, powerUp.y - 1, size, size);
+        }
+
+        // Draw HUD
+        g.setFont(new Font("Arial", Font.BOLD, 18));
+        g.setColor(Color.WHITE);
+
+        if (gameOver) {
+            g.setFont(new Font("Arial", Font.BOLD, 36));
+            g.setColor(Color.RED);
+            g.drawString("GAME OVER", boardWidth / 2 - 120, boardHeight / 2 - 20);
+            g.setFont(new Font("Arial", Font.PLAIN, 20));
+            g.setColor(Color.WHITE);
+            g.drawString("Score: " + score, boardWidth / 2 - 50, boardHeight / 2 + 20);
+            g.drawString("High Score: " + highScore, boardWidth / 2 - 80, boardHeight / 2 + 50);
+            g.setFont(new Font("Arial", Font.PLAIN, 16));
+            g.drawString("Press any key to restart", boardWidth / 2 - 100, boardHeight / 2 + 80);
+        } else if (paused) {
+            g.setFont(new Font("Arial", Font.BOLD, 36));
+            g.setColor(Color.YELLOW);
+            g.drawString("PAUSED", boardWidth / 2 - 80, boardHeight / 2);
+            g.setFont(new Font("Arial", Font.PLAIN, 16));
+            g.drawString("Press SPACE to continue", boardWidth / 2 - 110, boardHeight / 2 + 40);
+        } else {
+            // Lives
+            for (int i = 0; i < lives; i++) {
+                g.drawImage(pacmanRightImage, tilesSize / 2 + i * 35, tilesSize / 2, 30, 30, null);
+            }
+
+            // Score and Level
+            g.drawString("Score: " + score, boardWidth / 2 - 50, tilesSize / 2 + 15);
+            g.drawString("Level: " + level, boardWidth - 100, tilesSize / 2 + 15);
+
+            // Power-up indicator
+            if (powerUpActive) {
+                g.setColor(Color.CYAN);
+                g.drawString("POWER UP!", tilesSize / 2, tilesSize / 2 + 40);
+                int barWidth = (powerUpTimer * 100) / powerUpDuration;
+                g.fillRect(tilesSize / 2, tilesSize / 2 + 45, barWidth, 5);
+            }
+
+            // Combo indicator
+            if (ghostCombo > 0 && comboTimer > 0) {
+                g.setColor(Color.YELLOW);
+                g.setFont(new Font("Arial", Font.BOLD, 24));
+                g.drawString("x" + ghostCombo + " COMBO!", boardWidth / 2 - 70, boardHeight / 2);
             }
         }
     }
 
-    public void update() {
-        if (pacman == null) return;
+    public void move() {
+        if (paused) return;
 
-        // Move ghosts randomly
+        pacman.x += pacman.velocityX;
+        pacman.y += pacman.velocityY;
+
+        // Wrap around screen edges
+        if (pacman.x < 0) pacman.x = boardWidth - tilesSize;
+        if (pacman.x >= boardWidth) pacman.x = 0;
+
+        // Check wall collision
+        for (Block wall : walls) {
+            if (collision(pacman, wall)) {
+                pacman.x -= pacman.velocityX;
+                pacman.y -= pacman.velocityY;
+                break;
+            }
+        }
+
+        // Ghost collision and movement
+        ArrayList<Block> ghostsToRemove = new ArrayList<>();
         for (Block ghost : ghosts) {
-            if (collision(ghost, pacman)) {
+            if (collision(pacman, ghost)) {
                 if (powerUpActive) {
                     // Eat ghost
+                    ghostsToRemove.add(ghost);
                     ghostCombo++;
+                    comboTimer = 60;
                     score += 200 * ghostCombo;
-                    ghost.reset();
                 } else {
+                    // Lose life
                     lives -= 1;
                     if (lives == 0) {
                         gameOver = true;
@@ -320,50 +421,22 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                         return;
                     }
                     resetPositions();
+                    return;
                 }
             }
 
-            // Ghost AI: simple random movement, occasionally chase pacman
-            if (random.nextInt(100) < 5) { // 5% chance to change direction
-                char newDirection = directions[random.nextInt(4)];
-                ghost.updateDirection(newDirection);
+            // Ghost AI
+            if (ghost.y == tilesSize * 9 && ghost.direction != 'U' && ghost.direction != 'D') {
+                ghost.updateDirection('U');
             }
-        }
 
-        // Move pacman
-        int newX = pacman.x + pacman.velocityX;
-        int newY = pacman.y + pacman.velocityY;
-        if (newX < 0 || newX >= boardWidth || newY < 0 || newY >= boardHeight) { continue; }
-        pacman.x = newX;
-        pacman.y = newY;
-
-        // Check wall collisions for pacman
-        for (Block wall : walls) {
-            if (collision(pacman, wall)) {
-                pacman.x -= pacman.velocityX;
-                pacman.y -= pacman.velocityY;
-                break;
-            }
-        }
-
-        // Check food collisions
-        checkFood();
-
-        // Check if all food eaten (level complete)
-        if (foods.isEmpty() && powerUps.isEmpty()) {
-            increaseLevel();
-        }
-    }
-
-    public void move() {
-        if (gameOver || paused || pacman == null) {
-            return;
-        }
-
-        // Update ghost positions
-        for (Block ghost : ghosts) {
             ghost.x += ghost.velocityX;
             ghost.y += ghost.velocityY;
+
+            // Wrap ghosts around edges
+            if (ghost.x < 0) ghost.x = boardWidth - tilesSize;
+            if (ghost.x >= boardWidth) ghost.x = 0;
+
             for (Block wall : walls) {
                 if (collision(ghost, wall)) {
                     ghost.x -= ghost.velocityX;
@@ -372,26 +445,66 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                     ghost.updateDirection(newDirection);
                 }
             }
-            // Screen wrap for ghosts
-            if (ghost.x > boardWidth) {
-                ghost.x = -tilesSize;
-            } else if (ghost.x < -tilesSize) {
-                ghost.x = boardWidth;
+        }
+
+        // Remove eaten ghosts
+        for (Block ghost : ghostsToRemove) {
+            ghosts.remove(ghost);
+        }
+
+        // Respawn ghosts if all eaten
+        if (ghosts.isEmpty() && powerUpActive) {
+            respawnGhosts();
+        }
+
+        // Check food collision
+        Block foodEaten = null;
+        for (Block food : foods) {
+            if (collision(food, pacman)) {
+                foodEaten = food;
+                score += 10;
+            }
+        }
+        foods.remove(foodEaten);
+
+        // Check power-up collision
+        Block powerUpEaten = null;
+        for (Block powerUp : powerUps) {
+            if (collision(powerUp, pacman)) {
+                powerUpEaten = powerUp;
+                score += 50;
+                activatePowerUp();
+            }
+        }
+        powerUps.remove(powerUpEaten);
+
+        // Update combo timer
+        if (comboTimer > 0) {
+            comboTimer--;
+            if (comboTimer == 0) {
+                ghostCombo = 0;
             }
         }
 
-        update();
-
-        // Screen wrap for pacman
-        if (pacman.x > boardWidth) {
-            pacman.x = -tilesSize;
-        } else if (pacman.x < -tilesSize) {
-            pacman.x = boardWidth;
+        // Level complete
+        if (foods.isEmpty() && powerUps.isEmpty()) {
+            level++;
+            score += 1000;
+            gameSpeed = Math.max(30, gameSpeed - 5); // Increase speed
+            gameLoop.setDelay(gameSpeed);
+            loadMap();
+            resetPositions();
         }
-        if (pacman.y > boardHeight) {
-            pacman.y = -tilesSize;
-        } else if (pacman.y < -tilesSize) {
-            pacman.y = boardHeight;
+    }
+
+    public void activatePowerUp() {
+        powerUpActive = true;
+        powerUpTimer = powerUpDuration;
+        ghostCombo = 0;
+
+        // Change ghost appearance
+        for (Block ghost : ghosts) {
+            ghost.image = scaredGhostImage;
         }
     }
 
@@ -401,171 +514,55 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
         }
     }
 
-    public void checkFood() {
-        // Check for power-ups first
-        for (Block powerUp : new ArrayList<>(powerUps)) {
-            if (collision(pacman, powerUp)) {
-                powerUps.remove(powerUp);
-                powerUpActive = true;
-                powerUpTimer = powerUpDuration;
-                score += 50;
-                ghostCombo = 0;
-                for (Block ghost : ghosts) {
-                    ghost.image = scaredGhostImage;
+    public void respawnGhosts() {
+        // Reload ghosts from map
+        for (int r = 0; r < rowCount; r++) {
+            for (int c = 0; c < colCount; c++) {
+                String row = tileMap[r];
+                char tileMapChar = row.charAt(c);
+                int x = c * tilesSize;
+                int y = r * tilesSize;
+
+                if (tileMapChar == 'b') {
+                    Block ghost = new Block(blueGhostImage, x, y, tilesSize, tilesSize);
+                    ghost.updateDirection(directions[random.nextInt(4)]);
+                    ghosts.add(ghost);
+                } else if (tileMapChar == 'o') {
+                    Block ghost = new Block(orangeGhostImage, x, y, tilesSize, tilesSize);
+                    ghost.updateDirection(directions[random.nextInt(4)]);
+                    ghosts.add(ghost);
+                } else if (tileMapChar == 'r') {
+                    Block ghost = new Block(redGhostImage, x, y, tilesSize, tilesSize);
+                    ghost.updateDirection(directions[random.nextInt(4)]);
+                    ghosts.add(ghost);
+                } else if (tileMapChar == 'p') {
+                    Block ghost = new Block(pinkGhostImage, x, y, tilesSize, tilesSize);
+                    ghost.updateDirection(directions[random.nextInt(4)]);
+                    ghosts.add(ghost);
                 }
             }
         }
-
-        // Check for regular food
-        for (Block food : new ArrayList<>(foods)) {
-            if (collision(pacman, food)) {
-                foods.remove(food);
-                score += 10;
-            }
-        }
-    }
-
-    public void handleGhostCollision(Block ghost) {
-        // This method is now handled in update(), but kept for compatibility
-        if (powerUpActive) {
-            ghostCombo++;
-            score += 200 * ghostCombo;
-            ghost.reset();
-        } else {
-            lives--;
-            if (lives <= 0) {
-                gameOver = true;
-            } else {
-                resetPositions();
-            }
-        }
-    }
-
-    public void increaseLevel() {
-        level++;
-        gameSpeed = Math.max(10, gameSpeed - 5); // Increase speed, cap at 10ms
-        gameLoop.setDelay(gameSpeed);
-
-        // Add extra ghosts at higher levels
-        if (level % 2 == 0) {
-            // Add a ghost (simple version - just reset positions)
-            resetPositions();
-        }
-
-        loadMap();
-        resetPositions();
-        score += 100; // Level bonus
     }
 
     public boolean collision(Block a, Block b) {
         return a.x < b.x + b.width &&
-               a.x + a.width > b.x &&
-               a.y < b.y + b.height &&
-               a.y + a.height > b.y;
+                a.x + a.width > b.x &&
+                a.y < b.y + b.height &&
+                a.y + a.height > b.y;
     }
 
     public void resetPositions() {
         pacman.reset();
         pacman.velocityX = 0;
         pacman.velocityY = 0;
+        powerUpActive = false;
+        ghostCombo = 0;
+
         for (Block ghost : ghosts) {
             ghost.reset();
+            ghost.image = ghost.originalImage;
             char newDirection = directions[random.nextInt(4)];
             ghost.updateDirection(newDirection);
         }
-    }
-
-    public boolean isWall(int x, int y) {
-        // Check if a position is a wall (for AI pathfinding)
-        for (Block wall : walls) {
-            if (x >= wall.x && x < wall.x + wall.width &&
-                y >= wall.y && y < wall.y + wall.height) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        draw(g);
-    }
-
-    public void draw(Graphics g) {
-        if (pacman == null) return;
-
-        // Draw walls, foods, and ghosts
-        for (Block wall : walls) {
-            g.drawImage(wall.image, wall.x, wall.y, wall.width, wall.height, null);
-        }
-
-        for (Block food : foods) {
-            g.fillOval(food.x + tilesSize / 2 - 2, food.y + tilesSize / 2 - 2, 6, 6);
-        }
-
-        // Draw power-ups as larger circles
-        g.setColor(Color.WHITE);
-        for (Block powerUp : powerUps) {
-            g.fillOval(powerUp.x + tilesSize / 2 - 6, powerUp.y + tilesSize / 2 - 6, 12, 12);
-        }
-
-        for (Block ghost : ghosts) {
-            g.drawImage(ghost.image, ghost.x, ghost.y, ghost.width, ghost.height, null);
-        }
-
-        // Draw Pac-Man with animation
-        if (pacmanMouthOpen) {
-            g.setColor(Color.YELLOW);
-            int mouthAngle = 30;
-            if (pacman.direction == 'U') {
-                g.fillArc(pacman.x, pacman.y, pacman.width, pacman.height, 90 + mouthAngle, 360 - 2 * mouthAngle);
-            } else if (pacman.direction == 'D') {
-                g.fillArc(pacman.x, pacman.y, pacman.width, pacman.height, 270 + mouthAngle, 360 - 2 * mouthAngle);
-            } else if (pacman.direction == 'L') {
-                g.fillArc(pacman.x, pacman.y, pacman.width, pacman.height, 180 + mouthAngle, 360 - 2 * mouthAngle);
-            } else {
-                g.fillArc(pacman.x, pacman.y, pacman.width, pacman.height, mouthAngle, 360 - 2 * mouthAngle);
-            }
-        } else {
-            g.drawImage(pacman.image, pacman.x, pacman.y, pacman.width, pacman.height, null);
-        }
-
-        // Draw score, lives, level, high score
-        g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial", Font.BOLD, 16));
-        g.drawString("Score: " + score, tilesSize / 2, tilesSize / 2);
-        g.drawString("High Score: " + highScore, tilesSize / 2 + 200, tilesSize / 2);
-        g.drawString("Lives: " + lives, tilesSize / 2 + 400, tilesSize / 2);
-        g.drawString("Level: " + level, tilesSize / 2 + 500, tilesSize / 2);
-        if (powerUpActive) {
-            g.setColor(Color.CYAN);
-            g.drawString("POWER-UP! " + (powerUpTimer / 10) + "s", tilesSize / 2 + 300, tilesSize / 2 + 20);
-        }
-        if (paused) {
-            g.setColor(Color.YELLOW);
-            g.setFont(new Font("Arial", Font.BOLD, 36));
-            g.drawString("PAUSED", boardWidth / 2 - 80, boardHeight / 2 - 20);
-        }
-        if (gameOver) {
-            g.setColor(Color.RED);
-            g.setFont(new Font("Arial", Font.BOLD, 36));
-            g.drawString("GAME OVER", boardWidth / 2 - 120, boardHeight / 2 - 20);
-            g.setFont(new Font("Arial", Font.PLAIN, 20));
-            g.drawString("Press any key to restart", boardWidth / 2 - 120, boardHeight / 2 + 20);
-        }
-    }
-
-    public static void main(String[] args) {
-        JFrame frame = new JFrame("Pac Man");
-        frame.setSize(640, 640);
-        frame.setLocation(150, 50);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setResizable(false);
-
-        PacMan pacmanGame = new PacMan();
-        frame.add(pacmanGame);
-        frame.pack();
-        pacmanGame.requestFocus();
-        frame.setVisible(true);
     }
 }
