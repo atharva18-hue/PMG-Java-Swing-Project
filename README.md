@@ -85,7 +85,7 @@ Eat all pellets while avoiding ghosts. Grab power-ups to hunt them for extra poi
 ---
 
 ##  Installation & Setup  
-## 1️ Prerequisites
+## 1. Prerequisites
 
 Make sure you have the following installed:
 
@@ -95,7 +95,7 @@ Make sure you have the following installed:
 
 ---
 
-## 2️ Clone the Repository
+## 2. Clone the Repository
 
 Open your terminal and run:
 
@@ -106,7 +106,7 @@ cd pacman-java-game
 
 ---
 
-## 3️ Compile the Game
+## 3. Compile the Game
 
 Run this command to compile the Java files:
 
@@ -116,7 +116,7 @@ javac PacMan.java
 
 ---
 
-## 4️ Run the Game
+## 4. Run the Game
 
 Start the game using:
 
@@ -126,7 +126,7 @@ java PacMan
 
 ---
 
-## 5️ Play and Enjoy 
+## 5. Play and Enjoy 
 
 - Use Arrow Keys to move Pac-Man 
 - Press SPACE to pause or resume 
