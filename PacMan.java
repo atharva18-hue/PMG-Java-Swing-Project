@@ -523,21 +523,28 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
                 int x = c * tilesSize;
                 int y = r * tilesSize;
 
+                // Pick the ghost's normal sprite for its tile letter.
+                Image ghostImage = null;
                 if (tileMapChar == 'b') {
-                    Block ghost = new Block(blueGhostImage, x, y, tilesSize, tilesSize);
-                    ghost.updateDirection(directions[random.nextInt(4)]);
-                    ghosts.add(ghost);
+                    ghostImage = blueGhostImage;
                 } else if (tileMapChar == 'o') {
-                    Block ghost = new Block(orangeGhostImage, x, y, tilesSize, tilesSize);
-                    ghost.updateDirection(directions[random.nextInt(4)]);
-                    ghosts.add(ghost);
+                    ghostImage = orangeGhostImage;
                 } else if (tileMapChar == 'r') {
-                    Block ghost = new Block(redGhostImage, x, y, tilesSize, tilesSize);
-                    ghost.updateDirection(directions[random.nextInt(4)]);
-                    ghosts.add(ghost);
+                    ghostImage = redGhostImage;
                 } else if (tileMapChar == 'p') {
-                    Block ghost = new Block(pinkGhostImage, x, y, tilesSize, tilesSize);
+                    ghostImage = pinkGhostImage;
+                }
+
+                if (ghostImage != null) {
+                    Block ghost = new Block(ghostImage, x, y, tilesSize, tilesSize);
                     ghost.updateDirection(directions[random.nextInt(4)]);
+                    // Respawn only happens while a power-up is active, so the
+                    // new ghost must look scared (edible) like the others
+                    // until the power-up expires and restoreGhostImages()
+                    // puts its normal sprite back.
+                    if (powerUpActive) {
+                        ghost.image = scaredGhostImage;
+                    }
                     ghosts.add(ghost);
                 }
             }
