@@ -232,20 +232,22 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
         addKeyListener(this);
         setFocusable(true);
 
-        // Load images (sprites live in the assests/ folder)
-        wallImage = new ImageIcon(getClass().getResource("./assests/wall.png")).getImage();
-        blueGhostImage = new ImageIcon(getClass().getResource("./assests/blueGhost.png")).getImage();
-        orangeGhostImage = new ImageIcon(getClass().getResource("./assests/orangeGhost.png")).getImage();
-        pinkGhostImage = new ImageIcon(getClass().getResource("./assests/pinkGhost.png")).getImage();
-        redGhostImage = new ImageIcon(getClass().getResource("./assests/redGhost.png")).getImage();
+        // Load images (sprites live in the assests/ folder). A missing
+        // sprite used to crash with a bare NullPointerException from
+        // ImageIcon(null); loadSprite names the missing file instead.
+        wallImage = loadSprite("./assests/wall.png");
+        blueGhostImage = loadSprite("./assests/blueGhost.png");
+        orangeGhostImage = loadSprite("./assests/orangeGhost.png");
+        pinkGhostImage = loadSprite("./assests/pinkGhost.png");
+        redGhostImage = loadSprite("./assests/redGhost.png");
 
-        pacmanUpImage = new ImageIcon(getClass().getResource("./assests/pacmanUp.png")).getImage();
-        pacmanDownImage = new ImageIcon(getClass().getResource("./assests/pacmanDown.png")).getImage();
-        pacmanLeftImage = new ImageIcon(getClass().getResource("./assests/pacmanLeft.png")).getImage();
-        pacmanRightImage = new ImageIcon(getClass().getResource("./assests/pacmanRight.png")).getImage();
+        pacmanUpImage = loadSprite("./assests/pacmanUp.png");
+        pacmanDownImage = loadSprite("./assests/pacmanDown.png");
+        pacmanLeftImage = loadSprite("./assests/pacmanLeft.png");
+        pacmanRightImage = loadSprite("./assests/pacmanRight.png");
 
         // Scared ghost uses its own sprite (assests/scaredGhost.png)
-        scaredGhostImage = new ImageIcon(getClass().getResource("./assests/scaredGhost.png")).getImage();
+        scaredGhostImage = loadSprite("./assests/scaredGhost.png");
 
         loadMap();
         for (Block ghost : ghosts) {
@@ -255,6 +257,16 @@ public class PacMan extends JPanel implements ActionListener, KeyListener {
 
         gameLoop = new Timer(gameSpeed, this);
         gameLoop.start();
+    }
+
+    private Image loadSprite(String path) {
+        java.net.URL url = getClass().getResource(path);
+        if (url == null) {
+            throw new IllegalStateException(
+                    "Missing sprite resource: " + path
+                    + " (expected under the assests/ folder on the classpath)");
+        }
+        return new ImageIcon(url).getImage();
     }
 
     public void loadMap() {
